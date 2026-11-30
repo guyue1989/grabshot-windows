@@ -180,6 +180,13 @@ Power saving never kicks in?
      ~X min";
   3. If there is no countdown, confirm you are running the latest version.
 
+Hints appear with no hand in view?
+  This is a known false-positive issue: the detector occasionally reports a
+  hand when there is none, briefly showing "Keep your palm toward the camera…"
+  or "Ready" at the top. The cause has not been identified and the issue is
+  not fixed yet; it is under investigation for a future release. If it happens
+  often, pause gestures from the tray menu for now.
+
 How to quit?
   Tray menu -> Quit.
 

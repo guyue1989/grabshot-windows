@@ -59,6 +59,10 @@ The model is cached at `.cache\hand_landmarker.task`; the build script downloads
 
 Idle power save releases the camera after a long period without a hand; the tray shows "Power saving". The release README documents parameters and troubleshooting in more detail.
 
+## Known issue
+
+- The gesture detector occasionally misfires: with no palm in view, the top hint may still briefly show “Keep your palm toward the camera…” or “Ready”. The cause has not been identified and the issue is not fixed yet; it is under investigation for a future release. If the hints become frequent, pause gestures from the tray menu for now.
+
 ## Privacy and caveats
 
 - Frames are processed in memory only; no video is recorded, stored or uploaded.
