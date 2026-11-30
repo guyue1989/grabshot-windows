@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Runtime data (settings, logs, local paths)
+data/
+app.log
+config.json
+deps.json
+
+# Build outputs
+.cache/
+_build/
+release/
+build/
+dist/
+*.spec
+GrabShot_绿色版/
