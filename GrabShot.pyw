@@ -21,7 +21,7 @@ import traceback
 APP_NAME = "GrabShot"
 # 内部标识沿用旧名，保住升级后的互斥体、开机自启和本地数据目录
 APP_ID = "HandGrabScreenshot"
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 IS_WIN = sys.platform.startswith("win")
 FROZEN = bool(getattr(sys, "frozen", False))
 
@@ -104,6 +104,7 @@ STRINGS = {
         "ov_hold": "保持掌心朝镜头…",
         "ov_ready": "已就绪 · 握拳截屏",
         "flash_saved": "已保存 · %(name)s",
+        "flash_saved_clip": "已保存并复制到剪贴板 · %(name)s",
         "flash_fail": "截图失败，请查看保存位置权限",
         "flash_sleep": "已进入省电模式 · 按 Ctrl+Alt+G 唤醒",
         "flash_wake": "手势已唤醒",
@@ -136,6 +137,7 @@ STRINGS = {
         "idle_suffix": "分钟后关闭摄像头（Ctrl+Alt+G 唤醒）",
         "sound_chk": "识别与截图时播放提示音",
         "overlay_chk": "在屏幕顶部显示手势状态",
+        "copy_chk": "截图后自动复制到剪贴板",
         "lang_label": "界面语言：",
         "btn_help": "使用说明…",
         "btn_about": "关于…",
@@ -179,6 +181,7 @@ STRINGS = {
                      "· 空闲 %(m)g 分钟没有检测到手会自动关摄像头省电，按 Ctrl+Alt+G 唤醒"
                      "（时长可在设置里调整；预览窗口打开期间不计时）；\n"
                      "· 截图格式可在设置里选 PNG（无损）或 JPEG（并调质量 1–100）；\n"
+                     "· 截图保存后会自动复制到剪贴板，可直接粘贴到聊天或文档（可在设置里关闭）；\n"
                      "· 点击托盘图标可打开设置；\n"
                      "· 预览窗口可以查看识别状态。",
 
@@ -268,6 +271,7 @@ STRINGS = {
         "ov_hold": "Keep your palm toward the camera…",
         "ov_ready": "Ready · make a fist to capture",
         "flash_saved": "Saved · %(name)s",
+        "flash_saved_clip": "Saved & copied to clipboard · %(name)s",
         "flash_fail": "Capture failed — check write permission for the folder",
         "flash_sleep": "Power saving on · press Ctrl+Alt+G to wake",
         "flash_wake": "Gestures woken",
@@ -300,6 +304,7 @@ STRINGS = {
         "idle_suffix": "min before the camera turns off (Ctrl+Alt+G wakes)",
         "sound_chk": "Play sounds for recognition and capture",
         "overlay_chk": "Show gesture status at the top of the screen",
+        "copy_chk": "Copy screenshot to clipboard after capture",
         "lang_label": "Language:",
         "btn_help": "How to use…",
         "btn_about": "About…",
@@ -345,6 +350,8 @@ STRINGS = {
                      "power; press Ctrl+Alt+G to wake (adjustable in Settings; the timer "
                      "pauses while the preview is open);\n"
                      "· Choose PNG (lossless) or JPEG (quality 1–100) in Settings;\n"
+                     "· Each screenshot is also copied to the clipboard, ready to paste "
+                     "into chats or documents (can be turned off in Settings);\n"
                      "· Click the tray icon to open Settings;\n"
                      "· The preview window shows recognition status.",
 
@@ -475,6 +482,7 @@ def default_config():
         "max_palm_px": 340,
         "sound": True,
         "overlay": True,
+        "copy_clipboard": True,
         "language": system_language(),
         "enabled": True,
         "autostart": False,
@@ -1003,7 +1011,66 @@ def capture_screen(save_dir, fmt="png", quality=90):
         img.convert("RGB").save(path, "JPEG", quality=q)
     else:
         img.save(path, "PNG")
-    return path
+    return path, img
+
+
+def image_to_dib(img):
+    import struct
+    rgb = img.convert("RGB")
+    w, h = rgb.size
+    row = w * 3
+    pad = (-row) % 4
+    data = rgb.tobytes("raw", "BGR")
+    rows = []
+    for y in range(h - 1, -1, -1):
+        r = data[y * row:(y + 1) * row]
+        rows.append(r + b"\0" * pad if pad else r)
+    pixels = b"".join(rows)
+    header = struct.pack("<IiiHHIIiiII", 40, w, h, 1, 24, 0, len(pixels), 0, 0, 0, 0)
+    return header + pixels
+
+
+def copy_image_to_clipboard(img):
+    blob = image_to_dib(img)
+
+    k32 = ctypes.windll.kernel32
+    u32 = ctypes.windll.user32
+    k32.GlobalAlloc.restype = ctypes.c_void_p
+    k32.GlobalAlloc.argtypes = [ctypes.wintypes.UINT, ctypes.c_size_t]
+    k32.GlobalLock.restype = ctypes.c_void_p
+    k32.GlobalLock.argtypes = [ctypes.c_void_p]
+    k32.GlobalUnlock.argtypes = [ctypes.c_void_p]
+    k32.GlobalFree.argtypes = [ctypes.c_void_p]
+    u32.OpenClipboard.argtypes = [ctypes.c_void_p]
+    u32.OpenClipboard.restype = ctypes.wintypes.BOOL
+    u32.EmptyClipboard.restype = ctypes.wintypes.BOOL
+    u32.SetClipboardData.argtypes = [ctypes.wintypes.UINT, ctypes.c_void_p]
+    u32.SetClipboardData.restype = ctypes.c_void_p
+    u32.CloseClipboard.restype = ctypes.wintypes.BOOL
+
+    for _ in range(6):
+        if u32.OpenClipboard(None):
+            break
+        time.sleep(0.05)
+    else:
+        return False
+    try:
+        u32.EmptyClipboard()
+        hmem = k32.GlobalAlloc(0x0002, len(blob))
+        if not hmem:
+            return False
+        ptr = k32.GlobalLock(hmem)
+        if not ptr:
+            k32.GlobalFree(hmem)
+            return False
+        ctypes.memmove(ptr, blob, len(blob))
+        k32.GlobalUnlock(hmem)
+        if not u32.SetClipboardData(8, hmem):  # CF_DIB
+            k32.GlobalFree(hmem)
+            return False
+        return True
+    finally:
+        u32.CloseClipboard()
 
 
 def cue_ready():
@@ -1372,13 +1439,22 @@ class App:
 
     def _do_capture(self):
         try:
-            path = capture_screen(resolved_save_dir(self.cfg),
-                                  self.cfg.get("image_format", "png"),
-                                  self.cfg.get("jpeg_quality", 90))
+            path, img = capture_screen(resolved_save_dir(self.cfg),
+                                       self.cfg.get("image_format", "png"),
+                                       self.cfg.get("jpeg_quality", 90))
             log("saved " + path)
+            copied = False
+            if self.cfg.get("copy_clipboard", True):
+                try:
+                    copied = copy_image_to_clipboard(img)
+                    if not copied:
+                        log("clipboard copy failed")
+                except Exception:
+                    log("clipboard copy failed\n" + traceback.format_exc())
             if self.cfg.get("sound", True):
                 cue_shot()
-            self._flash(t("flash_saved", name=os.path.basename(path)), 1.5)
+            self._flash(t("flash_saved_clip" if copied else "flash_saved",
+                          name=os.path.basename(path)), 1.5)
         except Exception:
             log("capture failed\n" + traceback.format_exc())
             self._flash(t("flash_fail"), 2.2, "#ff9d9d")
@@ -1460,19 +1536,19 @@ class App:
         status_label = tk.Label(win, text=self._status_line(), bg="#eef3ff",
                                 fg="#1f4f9e", font=("Microsoft YaHei UI", 10),
                                 anchor="w", padx=12, pady=8)
-        status_label.pack(fill="x", padx=26, pady=(14, 0))
+        status_label.pack(fill="x", padx=26, pady=(12, 0))
 
         tk.Button(win, text=t("open_preview"), command=self.show_preview,
                   font=("Microsoft YaHei UI", 10, "bold"), padx=14, pady=6,
                   bg="#1f6feb", fg="white", activebackground="#1858c4",
                   activeforeground="white", relief="flat").pack(anchor="w", padx=26,
-                                                                pady=(12, 0))
+                                                                pady=(10, 0))
         tk.Label(win, text=t("preview_note"), bg="#fafafa",
                  fg="#8a8a8a", font=("Microsoft YaHei UI", 9)).pack(anchor="w", padx=26,
                                                                     pady=(4, 0))
 
         folder_row = tk.Frame(win, bg="#fafafa")
-        folder_row.pack(fill="x", padx=26, pady=(14, 0))
+        folder_row.pack(fill="x", padx=26, pady=(12, 0))
         tk.Label(folder_row, text=t("save_to"), bg="#fafafa", fg="#333333",
                  font=("Microsoft YaHei UI", 10)).pack(side="left")
         folder_label = tk.Label(folder_row, text=resolved_save_dir(self.cfg),
@@ -1535,11 +1611,12 @@ class App:
                         ("jpg", "jpeg") else "disabled")
 
         checks = tk.Frame(win, bg="#fafafa")
-        checks.pack(fill="x", padx=26, pady=(12, 0))
+        checks.pack(fill="x", padx=26, pady=(10, 0))
         var_auto = tk.BooleanVar(value=bool(self.cfg.get("autostart")))
         var_idle = tk.BooleanVar(value=bool(self.cfg.get("idle_sleep", True)))
         var_sound = tk.BooleanVar(value=bool(self.cfg.get("sound", True)))
         var_overlay = tk.BooleanVar(value=bool(self.cfg.get("overlay", True)))
+        var_copy = tk.BooleanVar(value=bool(self.cfg.get("copy_clipboard", True)))
         var_minutes = tk.IntVar(value=max(1, min(60, int(
             self.cfg.get("idle_sleep_minutes", 3) or 3))))
 
@@ -1582,6 +1659,10 @@ class App:
             if not self.cfg["overlay"]:
                 self._hide_overlay()
 
+        def on_copy():
+            self.cfg["copy_clipboard"] = bool(var_copy.get())
+            save_config(self.cfg)
+
         tk.Checkbutton(checks, text=t("autostart_chk"), variable=var_auto,
                        command=on_auto, bg="#fafafa",
                        font=("Microsoft YaHei UI", 10), anchor="w").pack(fill="x", pady=1)
@@ -1606,12 +1687,13 @@ class App:
 
         for text, var, cmd in (
                 (t("sound_chk"), var_sound, on_sound),
+                (t("copy_chk"), var_copy, on_copy),
                 (t("overlay_chk"), var_overlay, on_overlay)):
             tk.Checkbutton(checks, text=text, variable=var, command=cmd,
                            bg="#fafafa", font=("Microsoft YaHei UI", 10),
-                           anchor="w").pack(fill="x", pady=1)
+                           anchor="w").pack(fill="x")
 
-        tk.Frame(win, bg="#e6e6e6", height=1).pack(fill="x", padx=26, pady=(16, 0))
+        tk.Frame(win, bg="#e6e6e6", height=1).pack(fill="x", padx=26, pady=(12, 0))
         btns = tk.Frame(win, bg="#fafafa")
         btns.pack(fill="x", padx=26, pady=12)
         tk.Button(btns, text=t("btn_help"), command=self.show_help,

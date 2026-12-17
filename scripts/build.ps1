@@ -1,6 +1,6 @@
 ﻿param(
     [string]$Python = "python",
-    [string]$Version = "1.0.0",
+    [string]$Version = "1.0.1",
     [string]$ModelPath = "",
     [switch]$Zip
 )
@@ -69,8 +69,8 @@ Write-Host "Portable folder: $Out"
 
 if ($Zip) {
     New-Item -ItemType Directory -Force -Path $Release | Out-Null
-    $zip = Join-Path $Release ("GrabShot_" + $Version + "_windows_x64.zip")
-    if (Test-Path $zip) { Remove-Item $zip -Force }
-    Compress-Archive -Path (Join-Path $Out "*") -DestinationPath $zip
-    Write-Host "Release zip: $zip"
+    $zipPath = Join-Path $Release ("GrabShot_" + $Version + "_windows_x64.zip")
+    if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
+    Compress-Archive -Path (Join-Path $Out "*") -DestinationPath $zipPath
+    Write-Host "Release zip: $zipPath"
 }

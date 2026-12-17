@@ -1,4 +1,4 @@
-GrabShot 1.0.0
+GrabShot 1.0.1
 Copyright niangao. All rights reserved.
 
 Capture screenshots with a hand gesture: hold your open palm toward the camera
@@ -48,7 +48,9 @@ moved anywhere.
    On trigger the top status bar is hidden first; after 140 ms (confirmed gone
    from the screen) Windows screen capture runs (Pillow ImageGrab, full desktop
    across multiple monitors) and saves as PNG (lossless) or JPEG (adjustable
-   quality), with a timestamped file name.
+   quality), with a timestamped file name. The image is also copied to the
+   Windows clipboard by default, ready to paste into chats or documents
+   (can be turned off in Settings).
 
 5) When the camera is on
    The camera is only open while gestures are enabled. Pausing gestures or
@@ -81,7 +83,8 @@ moved anywhere.
 1. Raise your palm toward the camera above the screen, fingers up, about
    40-70 cm away.
 2. Hold still for about 1 second until "Ready" appears at the top.
-3. Make a fist to grab — the sound confirms the capture.
+3. Make a fist to grab — the sound confirms the capture; the screenshot is
+   saved and copied to the clipboard, so Ctrl+V pastes it right away.
 Tip: recognition slows down in low light. A direct fist never triggers;
 you must complete the "ready" step first.
 
@@ -112,6 +115,7 @@ Open by double-clicking the tray icon. It contains:
 - Start in the tray when Windows starts
 - Idle power save: wait N minutes, then turn the camera off (1-60, editable)
 - Play sounds for recognition and capture
+- Copy screenshot to clipboard after capture (on by default)
 - Show gesture status at the top of the screen
 - Language: 中文 / English — applies immediately and is remembered; the first
   launch follows the Windows display language
@@ -142,6 +146,9 @@ The tray menu also offers: pause/enable gestures, wake gestures, capture now
 - While the camera is active its indicator light is on — a hardware privacy
   mechanism of Windows that software cannot turn off.
 - Screenshots are saved only to the folder you choose.
+- Each screenshot is also placed on the system clipboard (replacing the
+  previous one) for quick pasting; uncheck "Copy screenshot to clipboard
+  after capture" in Settings to turn this off.
 
 
 9. Portable use and moving
@@ -201,7 +208,7 @@ How to uninstall?
 
 11. Version
 ------------------------------------------------------------
-Version 1.0.0
+Version 1.0.1
 Copyright 2026 niangao. Licensed under the Apache License, Version 2.0.
 
 

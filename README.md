@@ -13,11 +13,12 @@ Windows 10 / 11（64 位）· 绿色免安装 · 中英文界面 · Apache-2.0
 - 中英文界面，设置页即时切换；首次启动按 Windows 显示语言自动选择
 - 空闲省电：一段时间无手自动关闭摄像头（1–60 分钟可调），Ctrl+Alt+G 全局唤醒
 - 截图格式 PNG（无损）或 JPEG（质量 1–100 可调）
+- 截图保存后自动复制到剪贴板，可直接粘贴到聊天或文档（可在设置页关闭）
 - 绿色版内置离线手部模型，解压即用，不写系统目录、不装服务
 
 ## 下载
 
-在 GitHub Releases 下载 `GrabShot_1.0.0_windows_x64.zip`，解压后双击 `GrabShot.exe` 即可。详细使用说明见包内 `README.txt`（中文）和 `README.en.txt`（英文）。
+在 GitHub Releases 下载 `GrabShot_1.0.1_windows_x64.zip`，解压后双击 `GrabShot.exe` 即可。详细使用说明见包内 `README.txt`（中文）和 `README.en.txt`（英文）。
 
 ## 从源码运行
 
@@ -39,7 +40,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build.ps1 -Python .venv\Scripts
 
 产物写入 `GrabShot_绿色版\`（保留已有的 `data\` 设置目录）。附加参数：
 
-- `-Zip`：同时生成 `release\GrabShot_1.0.0_windows_x64.zip`
+- `-Zip`：同时生成 `release\GrabShot_1.0.1_windows_x64.zip`
 - `-ModelPath <文件>`：使用本地模型文件（仍会校验 SHA-256）
 
 模型缓存在 `.cache\hand_landmarker.task`，构建脚本会自动下载并校验。
@@ -55,7 +56,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build.ps1 -Python .venv\Scripts
 2. MediaPipe HandLandmarker 在本机 CPU 上输出 21 个手部关键点；
 3. 几何规则判断手掌大小（估算距离）、手指伸展比例（1.18）和指尖方向；
 4. 两段式状态机：张开手掌停稳约 0.8 秒进入“已就绪”，随后连续 2 帧握拳才触发，冷却 2 秒；
-5. 隐藏顶部提示条并等待 140 毫秒，再用 Pillow ImageGrab 截取整个桌面，按设置保存为 PNG 或 JPEG。
+5. 隐藏顶部提示条并等待 140 毫秒，再用 Pillow ImageGrab 截取整个桌面，按设置保存为 PNG 或 JPEG，并默认把图片复制到 Windows 剪贴板（可在设置里关闭）。
 
 空闲省电会在长时间无手时释放摄像头，托盘显示“省电中”。更详细的说明（含参数与故障排查）在发布包的 README 中。
 

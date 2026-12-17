@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-GrabShot 1.0.0 bundles the following third-party components in the
+GrabShot 1.0.1 bundles the following third-party components in the
 portable build. Full license texts are in `licenses/` and are copied
 into the release zip.
 

@@ -13,11 +13,12 @@ Windows 10 / 11 (64-bit) · portable · Chinese/English UI · Apache-2.0
 - Chinese and English UI, switchable live in Settings; the first launch follows the Windows display language
 - Idle power save turns the camera off after a configurable period (1–60 min); Ctrl+Alt+G wakes it globally
 - PNG (lossless) or JPEG (quality 1–100) output
+- Each screenshot is also copied to the clipboard automatically, ready to paste into chats or documents (can be turned off in Settings)
 - The portable build bundles the offline hand model — unzip and run, nothing written to system folders, no service installed
 
 ## Download
 
-Get `GrabShot_1.0.0_windows_x64.zip` from GitHub Releases and double-click `GrabShot.exe` after unzipping. See `README.txt` (Chinese) and `README.en.txt` (English) inside the package for full instructions.
+Get `GrabShot_1.0.1_windows_x64.zip` from GitHub Releases and double-click `GrabShot.exe` after unzipping. See `README.txt` (Chinese) and `README.en.txt` (English) inside the package for full instructions.
 
 ## Run from source
 
@@ -39,7 +40,7 @@ powershell -ExecutionPolicy Bypass -File scripts\build.ps1 -Python .venv\Scripts
 
 The output goes to `GrabShot_绿色版\` (an existing `data\` settings folder is preserved). Options:
 
-- `-Zip`: also create `release\GrabShot_1.0.0_windows_x64.zip`
+- `-Zip`: also create `release\GrabShot_1.0.1_windows_x64.zip`
 - `-ModelPath <file>`: use a local model file (still SHA-256 verified)
 
 The model is cached at `.cache\hand_landmarker.task`; the build script downloads and verifies it.
@@ -55,7 +56,7 @@ The model is cached at `.cache\hand_landmarker.task`; the build script downloads
 2. MediaPipe HandLandmarker produces 21 hand landmarks on the local CPU.
 3. Geometry rules estimate distance from palm size, check finger extension (ratio 1.18) and fingertip direction.
 4. A two-stage state machine: an open palm held for ~0.8 s becomes "Ready"; two consecutive fist frames then trigger a capture, followed by a 2 s cooldown.
-5. The top hint bar is hidden, the app waits 140 ms, then Pillow ImageGrab captures the whole desktop and saves PNG or JPEG.
+5. The top hint bar is hidden, the app waits 140 ms, then Pillow ImageGrab captures the whole desktop and saves PNG or JPEG; the image is also copied to the Windows clipboard by default (can be turned off in Settings).
 
 Idle power save releases the camera after a long period without a hand; the tray shows "Power saving". The release README documents parameters and troubleshooting in more detail.
 
